@@ -1,6 +1,10 @@
 __pycache__/
 *.pyc
 *.pyo
+*.log
 MUJOCO_LOG.TXT
 *.png~
 .DS_Store
+.ignition/
+build/
+devel/
