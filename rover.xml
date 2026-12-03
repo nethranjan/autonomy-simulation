@@ -1,0 +1,491 @@
+<mujoco model="regolith_rover_4wd">
+    <compiler angle="degree" coordinate="local" meshdir="meshes"/>
+    <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast" cone="pyramidal" iterations="50"/>
+
+    <visual>
+        <headlight diffuse="0.7 0.7 0.7" ambient="0.35 0.35 0.35" specular="0.2 0.2 0.2"/>
+        <rgba haze="0.15 0.20 0.25 1"/>
+        <global azimuth="135" elevation="-25" offwidth="1280" offheight="960"/>
+    </visual>
+
+    <default>
+        <joint damping="0.3" armature="0.01"/>
+        <default class="visual">
+            <geom type="mesh" contype="0" conaffinity="0" group="1" density="0"/>
+        </default>
+        <default class="collision">
+            <geom contype="1" conaffinity="1" group="3" rgba="0.2 0.8 0.2 0.25"/>
+        </default>
+        <default class="bucket_scoop">
+            <!-- Bit 1 (2): scoops regolith pellets (contype=3) cleanly while slicing through tilled sand hfield (contype=1) -->
+            <geom type="box" contype="2" conaffinity="2" group="3"
+                  friction="1.6 0.06 0.03" solref="0.012 1.2" solimp="0.92 0.96 0.001"
+                  rgba="0.1 0.6 0.9 0.35"/>
+        </default>
+        <default class="wheel_col">
+            <geom type="cylinder" size="0.100 0.030" euler="90 0 0"
+                  contype="1" conaffinity="1" group="3"
+                  friction="1.6 0.01 0.002" solref="0.015 1" solimp="0.9 0.95 0.001"
+                  rgba="0.8 0.2 0.2 0.25"/>
+        </default>
+    </default>
+
+    <asset>
+        <!-- Sky & Ground textures -->
+        <texture type="skybox" builtin="gradient" rgb1="0.82 0.86 0.90" rgb2="0.45 0.50 0.56" width="512" height="512"/>
+        <texture name="regolith_tex" type="2d" builtin="checker" rgb1="0.56 0.48 0.40" rgb2="0.52 0.44 0.36" width="512" height="512" mark="none"/>
+        <material name="regolith_mat" texture="regolith_tex" texrepeat="12 12" texuniform="true" reflectance="0.05" roughness="0.9"/>
+
+        <!-- CAD Materials matching SolidWorks Assembly -->
+        <material name="mat_plates_grey"   rgba="0.46 0.48 0.51 1.0" specular="0.35" shininess="0.4"/>
+        <material name="mat_blue"          rgba="0.11 0.29 0.49 1.0" specular="0.30" shininess="0.35"/>
+        <material name="mat_glass"         rgba="0.65 0.82 0.90 0.30" specular="0.70" shininess="0.8"/>
+        <material name="mat_dark"          rgba="0.14 0.15 0.17 1.0" specular="0.20" shininess="0.25"/>
+        <material name="mat_silver"        rgba="0.74 0.76 0.80 1.0" specular="0.65" shininess="0.7"/>
+        <material name="mat_brass"         rgba="0.68 0.53 0.22 1.0" specular="0.55" shininess="0.6"/>
+        <material name="mat_wheel_bronze"  rgba="0.40 0.32 0.13 1.0" specular="0.35" shininess="0.4"/>
+        <material name="mat_bucket_grey"   rgba="0.52 0.54 0.57 1.0" specular="0.40" shininess="0.45"/>
+        <material name="mat_hopper_brown"  rgba="0.45 0.27 0.11 1.0" specular="0.20" shininess="0.25"/>
+        <material name="mat_tailgate"      rgba="0.56 0.30 0.13 1.0" specular="0.25" shininess="0.3"/>
+
+        <!-- Merged SolidWorks STL Meshes (Z-up, meters, joint-centered) -->
+        <mesh name="chassis_plates_grey"     file="chassis_plates_grey.stl"/>
+        <mesh name="chassis_blue"            file="chassis_blue.stl"/>
+        <mesh name="chassis_glass"           file="chassis_glass.stl"/>
+        <mesh name="chassis_dark"            file="chassis_dark.stl"/>
+        <mesh name="chassis_silver"          file="chassis_silver.stl"/>
+        <mesh name="chassis_brass"           file="chassis_brass.stl"/>
+
+        <mesh name="wheel_cage_bronze"       file="wheel_cage_bronze.stl"/>
+        <mesh name="wheel_hub_silver"        file="wheel_hub_silver.stl"/>
+        <mesh name="wheel_bolts_dark"        file="wheel_bolts_dark.stl"/>
+
+        <mesh name="conv_frame_blue"         file="conv_frame_blue.stl"/>
+        <mesh name="conv_frame_silver"       file="conv_frame_silver.stl"/>
+        <mesh name="conv_dark"               file="conv_dark.stl"/>
+        <mesh name="conv_head_pulley_silver" file="conv_head_pulley_silver.stl"/>
+        <mesh name="conv_tail_pulley_silver" file="conv_tail_pulley_silver.stl"/>
+        <mesh name="conv_bucket_grey"        file="conv_bucket_grey.stl"/>
+
+        <mesh name="servo_horn_silver"       file="servo_horn_silver.stl"/>
+        <mesh name="servo_pusharm_silver"    file="servo_pusharm_silver.stl"/>
+
+        <mesh name="dump_hopper_brown"       file="dump_hopper_brown.stl"/>
+        <mesh name="dump_hopper_silver"      file="dump_hopper_silver.stl"/>
+        <mesh name="dump_tailgate_orange"    file="dump_tailgate_orange.stl"/>
+        <mesh name="rear_lift_nut_brass"     file="rear_lift_nut_brass.stl"/>
+        <mesh name="rear_lift_arm_silver"    file="rear_lift_arm_silver.stl"/>
+    </asset>
+
+    <worldbody>
+        <light pos="1.5 -1.5 3.0" dir="-0.4 0.4 -1" directional="true" diffuse="0.85 0.85 0.82" castshadow="true"/>
+        <light pos="-1.5 1.5 2.5" dir="0.4 -0.4 -1" directional="true" diffuse="0.35 0.38 0.42" castshadow="false"/>
+
+        <geom name="ground" type="plane" size="10 10 0.1" material="regolith_mat" friction="1.2 0.005 0.0001"/>
+
+        <!-- ================================================================== -->
+        <!-- ROVER CHASSIS (Origin sits at ground-plane projection directly      -->
+        <!-- under chassis center; wheels touch Z = 0.000)                       -->
+        <!-- ================================================================== -->
+        <body name="rover_chassis" pos="0 0 0.002">
+            <freejoint name="root"/>
+            <!-- Low Center-of-Gravity (CoM at 0.078m, matching heavy belly battery pack) prevents rollover -->
+            <inertial pos="-0.02 0 0.078" mass="12.5" diaginertia="0.32 0.54 0.68"/>
+
+            <!-- Visual CAD Meshes -->
+            <geom class="visual" mesh="chassis_plates_grey" material="mat_plates_grey"/>
+            <geom class="visual" mesh="chassis_blue"        material="mat_blue"/>
+            <geom class="visual" mesh="chassis_dark"        material="mat_dark"/>
+            <geom class="visual" mesh="chassis_silver"      material="mat_silver"/>
+            <geom class="visual" mesh="chassis_brass"       material="mat_brass"/>
+            <geom class="visual" mesh="chassis_glass"       material="mat_glass"/>
+
+            <!-- Analytical Collision Boxes (Exact CAD U-Cutout Deck + Rear Berm Screed) -->
+            <geom name="chassis_rear_col"    class="collision" type="box" pos="-0.129  0.000 0.155" size="0.179 0.205 0.030"/>
+            <geom name="chassis_fl_wing_col" class="collision" type="box" pos=" 0.179  0.140 0.155" size="0.129 0.065 0.030"/>
+            <geom name="chassis_fr_wing_col" class="collision" type="box" pos=" 0.179 -0.140 0.155" size="0.129 0.065 0.030"/>
+            <geom name="rear_screed_col"     class="collision" type="box" pos="-0.335  0.000 0.120" euler="0 -35 0" size="0.006 0.098 0.075"/>
+
+            <!-- Onboard IMU Site (Gyroscope + Accelerometer; NO compass/GPS per Page 7 Rules) -->
+            <site name="imu_site" pos="0 0 0.16" size="0.015" rgba="0.1 0.9 0.2 0.8"/>
+
+            <!-- Dual Waveshare OV9281 1MP Global-Shutter Monochrome Stereo Cameras (290mm CAD pod baseline, 64 deg VFOV / 88 deg HFOV) -->
+            <geom name="ov9281_pcb_l"  type="box"      pos="0.318  0.145 0.246" euler="0 14.5 0" size="0.004 0.018 0.018" material="mat_dark" contype="0" conaffinity="0"/>
+            <geom name="ov9281_lens_l" type="cylinder" pos="0.326  0.145 0.244" euler="0 104.5 0" size="0.008 0.008" material="mat_dark" contype="0" conaffinity="0"/>
+            <geom name="ov9281_pcb_r"  type="box"      pos="0.318 -0.145 0.246" euler="0 14.5 0" size="0.004 0.018 0.018" material="mat_dark" contype="0" conaffinity="0"/>
+            <geom name="ov9281_lens_r" type="cylinder" pos="0.326 -0.145 0.244" euler="0 104.5 0" size="0.008 0.008" material="mat_dark" contype="0" conaffinity="0"/>
+            <camera name="stereo_left"  pos="0.324  0.145 0.246" xyaxes="0 -1 0 0.25 0 0.968" fovy="64"/>
+            <camera name="stereo_right" pos="0.324 -0.145 0.246" xyaxes="0 -1 0 0.25 0 0.968" fovy="64"/>
+            <camera name="chase_cam"    pos="-1.10 -0.75 0.72"  xyaxes="0.56 -0.83 0 0.30 0.20 0.93" fovy="45"/>
+
+            <!-- ============================================================== -->
+            <!-- 4WD CAGE GROUSER WHEELS (Exact CAD axle centers, R=0.100m)      -->
+            <!-- ============================================================== -->
+            <body name="fl_wheel" pos="0.2000 0.2550 0.1000">
+                <joint name="fl_wheel_hinge" type="hinge" axis="0 1 0" damping="0.15" armature="0.02"/>
+                <inertial pos="0 0 0" mass="0.90" diaginertia="0.0028 0.0048 0.0028"/>
+                <geom class="visual" mesh="wheel_cage_bronze" material="mat_wheel_bronze"/>
+                <geom class="visual" mesh="wheel_hub_silver"  material="mat_silver"/>
+                <geom class="visual" mesh="wheel_bolts_dark"  material="mat_dark"/>
+                <geom name="fl_wheel_col" class="wheel_col"/>
+            </body>
+
+            <body name="fr_wheel" pos="0.2000 -0.2550 0.1000">
+                <joint name="fr_wheel_hinge" type="hinge" axis="0 1 0" damping="0.15" armature="0.02"/>
+                <inertial pos="0 0 0" mass="0.90" diaginertia="0.0028 0.0048 0.0028"/>
+                <geom class="visual" mesh="wheel_cage_bronze" material="mat_wheel_bronze"/>
+                <geom class="visual" mesh="wheel_hub_silver"  material="mat_silver"/>
+                <geom class="visual" mesh="wheel_bolts_dark"  material="mat_dark"/>
+                <geom name="fr_wheel_col" class="wheel_col"/>
+            </body>
+
+            <body name="rl_wheel" pos="-0.2000 0.2550 0.1000">
+                <joint name="rl_wheel_hinge" type="hinge" axis="0 1 0" damping="0.15" armature="0.02"/>
+                <inertial pos="0 0 0" mass="0.90" diaginertia="0.0028 0.0048 0.0028"/>
+                <geom class="visual" mesh="wheel_cage_bronze" material="mat_wheel_bronze"/>
+                <geom class="visual" mesh="wheel_hub_silver"  material="mat_silver"/>
+                <geom class="visual" mesh="wheel_bolts_dark"  material="mat_dark"/>
+                <geom name="rl_wheel_col" class="wheel_col"/>
+            </body>
+
+            <body name="rr_wheel" pos="-0.2000 -0.2550 0.1000">
+                <joint name="rr_wheel_hinge" type="hinge" axis="0 1 0" damping="0.15" armature="0.02"/>
+                <inertial pos="0 0 0" mass="0.90" diaginertia="0.0028 0.0048 0.0028"/>
+                <geom class="visual" mesh="wheel_cage_bronze" material="mat_wheel_bronze"/>
+                <geom class="visual" mesh="wheel_hub_silver"  material="mat_silver"/>
+                <geom class="visual" mesh="wheel_bolts_dark"  material="mat_dark"/>
+                <geom name="rr_wheel_col" class="wheel_col"/>
+            </body>
+
+            <!-- ============================================================== -->
+            <!-- CONTINUOUS BUCKET-LADDER CONVEYOR (Hinged at MovableRod D12)    -->
+            <!-- ============================================================== -->
+            <body name="conveyor_ladder" pos="0.1680 0.0000 0.1600">
+                <!-- Negative angle lifts tail UP (stowed); positive angle digs tail DOWN -->
+                <joint name="conveyor_tilt" type="hinge" axis="0 1 0" limited="true" range="-28 18" damping="2.5" armature="0.05"/>
+                <inertial pos="-0.06 0 0.10" mass="2.4" diaginertia="0.045 0.050 0.015"/>
+
+                <geom class="visual" mesh="conv_frame_blue"   material="mat_blue"/>
+                <geom class="visual" mesh="conv_frame_silver" material="mat_silver"/>
+                <geom class="visual" mesh="conv_dark"         material="mat_dark"/>
+
+                <!-- Enclosed Head Deflector Chute (priority=1 slick metal overrides sand friction so clods slide smoothly into hopper) -->
+                <geom name="conv_chute_floor" class="collision" type="box" pos="-0.2420  0.0000 0.2520" euler="0 48 0" size="0.004 0.052 0.090" priority="1" friction="0.05 0.001 0.001"/>
+                <geom name="conv_chute_hood"  class="collision" type="box" pos="-0.2280  0.0000 0.3520" euler="0 38 0" size="0.004 0.052 0.075" priority="1" friction="0.05 0.001 0.001"/>
+                <geom name="conv_chute_left"  class="collision" type="box" pos="-0.2350  0.0540 0.2950" size="0.092 0.003 0.092" priority="1" friction="0.05 0.001 0.001"/>
+                <geom name="conv_chute_right" class="collision" type="box" pos="-0.2350 -0.0540 0.2950" size="0.092 0.003 0.092" priority="1" friction="0.05 0.001 0.001"/>
+                <!-- Ladder side stanchion collision rail (kept strictly inside belt loop) -->
+                <geom name="conv_frame_col"   class="collision" type="box" pos="-0.055 0 0.095" euler="0 -30 0" size="0.010 0.042 0.200"/>
+
+                <!-- Head Pulley + Shaft (local offset from hinge: -0.1810, 0, +0.3135) -->
+                <body name="conv_head_pulley" pos="-0.1810 0.0000 0.3135">
+                    <joint name="conv_head_spin" type="hinge" axis="0 -1 0" damping="0.05" armature="0.005"/>
+                    <inertial pos="0 0 0" mass="0.25" diaginertia="0.0002 0.0001 0.0002"/>
+                    <geom class="visual" mesh="conv_head_pulley_silver" material="mat_silver"/>
+                </body>
+
+                <!-- Tail Pulley + Shaft (local offset from hinge: +0.0710, 0, -0.1230) -->
+                <body name="conv_tail_pulley" pos="0.0710 0.0000 -0.1230">
+                    <joint name="conv_tail_spin" type="hinge" axis="0 -1 0" damping="0.05" armature="0.005"/>
+                    <inertial pos="0 0 0" mass="0.22" diaginertia="0.0002 0.0001 0.0002"/>
+                    <geom class="visual" mesh="conv_tail_pulley_silver" material="mat_silver"/>
+                </body>
+
+                <!-- 14 Continuous Enclosed U-Buckets evenly spaced around the full closed belt loop -->
+                <body name="bucket_1" pos=" 0.08228 0.0000 -0.06453" gravcomp="1">
+                    <joint name="b1_x" type="slide" axis="1 0 0" damping="15" armature="5.0"/>
+                    <joint name="b1_z" type="slide" axis="0 0 1" damping="15" armature="5.0"/>
+                    <joint name="b1_r" type="hinge" axis="0 1 0" damping="2" armature="0.5"/>
+                    <inertial pos="0 0 0" mass="0.05" diaginertia="0.00003 0.00002 0.00003"/>
+                    <geom class="visual" mesh="conv_bucket_grey" material="mat_bucket_grey"/>
+                    <geom class="bucket_scoop" pos="-0.0152  0.0000 -0.0088" euler="0 -30 0" size="0.0050 0.0480 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0112  0.0000 -0.0156" euler="0 -30 0" size="0.0175 0.0480 0.0052"/>
+                    <geom class="bucket_scoop" pos=" 0.0209  0.0000 -0.0022" euler="0 -30 0" size="0.0020 0.0480 0.0055"/>
+                    <geom class="bucket_scoop" pos=" 0.0017  0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0017 -0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                </body>
+                <body name="bucket_2" pos=" 0.04067 0.0000  0.00754" gravcomp="1">
+                    <joint name="b2_x" type="slide" axis="1 0 0" damping="15" armature="5.0"/>
+                    <joint name="b2_z" type="slide" axis="0 0 1" damping="15" armature="5.0"/>
+                    <joint name="b2_r" type="hinge" axis="0 1 0" damping="2" armature="0.5"/>
+                    <inertial pos="0 0 0" mass="0.05" diaginertia="0.00003 0.00002 0.00003"/>
+                    <geom class="visual" mesh="conv_bucket_grey" material="mat_bucket_grey"/>
+                    <geom class="bucket_scoop" pos="-0.0152  0.0000 -0.0088" euler="0 -30 0" size="0.0050 0.0480 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0112  0.0000 -0.0156" euler="0 -30 0" size="0.0175 0.0480 0.0052"/>
+                    <geom class="bucket_scoop" pos=" 0.0209  0.0000 -0.0022" euler="0 -30 0" size="0.0020 0.0480 0.0055"/>
+                    <geom class="bucket_scoop" pos=" 0.0017  0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0017 -0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                </body>
+                <body name="bucket_3" pos="-0.00094 0.0000  0.07962" gravcomp="1">
+                    <joint name="b3_x" type="slide" axis="1 0 0" damping="15" armature="5.0"/>
+                    <joint name="b3_z" type="slide" axis="0 0 1" damping="15" armature="5.0"/>
+                    <joint name="b3_r" type="hinge" axis="0 1 0" damping="2" armature="0.5"/>
+                    <inertial pos="0 0 0" mass="0.05" diaginertia="0.00003 0.00002 0.00003"/>
+                    <geom class="visual" mesh="conv_bucket_grey" material="mat_bucket_grey"/>
+                    <geom class="bucket_scoop" pos="-0.0152  0.0000 -0.0088" euler="0 -30 0" size="0.0050 0.0480 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0112  0.0000 -0.0156" euler="0 -30 0" size="0.0175 0.0480 0.0052"/>
+                    <geom class="bucket_scoop" pos=" 0.0209  0.0000 -0.0022" euler="0 -30 0" size="0.0020 0.0480 0.0055"/>
+                    <geom class="bucket_scoop" pos=" 0.0017  0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0017 -0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                </body>
+                <body name="bucket_4" pos="-0.04255 0.0000  0.15169" gravcomp="1">
+                    <joint name="b4_x" type="slide" axis="1 0 0" damping="15" armature="5.0"/>
+                    <joint name="b4_z" type="slide" axis="0 0 1" damping="15" armature="5.0"/>
+                    <joint name="b4_r" type="hinge" axis="0 1 0" damping="2" armature="0.5"/>
+                    <inertial pos="0 0 0" mass="0.05" diaginertia="0.00003 0.00002 0.00003"/>
+                    <geom class="visual" mesh="conv_bucket_grey" material="mat_bucket_grey"/>
+                    <geom class="bucket_scoop" pos="-0.0152  0.0000 -0.0088" euler="0 -30 0" size="0.0050 0.0480 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0112  0.0000 -0.0156" euler="0 -30 0" size="0.0175 0.0480 0.0052"/>
+                    <geom class="bucket_scoop" pos=" 0.0209  0.0000 -0.0022" euler="0 -30 0" size="0.0020 0.0480 0.0055"/>
+                    <geom class="bucket_scoop" pos=" 0.0017  0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0017 -0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                </body>
+                <body name="bucket_5" pos="-0.08416 0.0000  0.22377" gravcomp="1">
+                    <joint name="b5_x" type="slide" axis="1 0 0" damping="15" armature="5.0"/>
+                    <joint name="b5_z" type="slide" axis="0 0 1" damping="15" armature="5.0"/>
+                    <joint name="b5_r" type="hinge" axis="0 1 0" damping="2" armature="0.5"/>
+                    <inertial pos="0 0 0" mass="0.05" diaginertia="0.00003 0.00002 0.00003"/>
+                    <geom class="visual" mesh="conv_bucket_grey" material="mat_bucket_grey"/>
+                    <geom class="bucket_scoop" pos="-0.0152  0.0000 -0.0088" euler="0 -30 0" size="0.0050 0.0480 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0112  0.0000 -0.0156" euler="0 -30 0" size="0.0175 0.0480 0.0052"/>
+                    <geom class="bucket_scoop" pos=" 0.0209  0.0000 -0.0022" euler="0 -30 0" size="0.0020 0.0480 0.0055"/>
+                    <geom class="bucket_scoop" pos=" 0.0017  0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0017 -0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                </body>
+                <body name="bucket_6" pos="-0.12577 0.0000  0.29584" gravcomp="1">
+                    <joint name="b6_x" type="slide" axis="1 0 0" damping="15" armature="5.0"/>
+                    <joint name="b6_z" type="slide" axis="0 0 1" damping="15" armature="5.0"/>
+                    <joint name="b6_r" type="hinge" axis="0 1 0" damping="2" armature="0.5"/>
+                    <inertial pos="0 0 0" mass="0.05" diaginertia="0.00003 0.00002 0.00003"/>
+                    <geom class="visual" mesh="conv_bucket_grey" material="mat_bucket_grey"/>
+                    <geom class="bucket_scoop" pos="-0.0152  0.0000 -0.0088" euler="0 -30 0" size="0.0050 0.0480 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0112  0.0000 -0.0156" euler="0 -30 0" size="0.0175 0.0480 0.0052"/>
+                    <geom class="bucket_scoop" pos=" 0.0209  0.0000 -0.0022" euler="0 -30 0" size="0.0020 0.0480 0.0055"/>
+                    <geom class="bucket_scoop" pos=" 0.0017  0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0017 -0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                </body>
+                <body name="bucket_7" pos="-0.20190 0.0000  0.34643" gravcomp="1">
+                    <joint name="b7_x" type="slide" axis="1 0 0" damping="15" armature="5.0"/>
+                    <joint name="b7_z" type="slide" axis="0 0 1" damping="15" armature="5.0"/>
+                    <joint name="b7_r" type="hinge" axis="0 1 0" damping="2" armature="0.5"/>
+                    <inertial pos="0 0 0" mass="0.05" diaginertia="0.00003 0.00002 0.00003"/>
+                    <geom class="visual" mesh="conv_bucket_grey" material="mat_bucket_grey"/>
+                    <geom class="bucket_scoop" pos="-0.0152  0.0000 -0.0088" euler="0 -30 0" size="0.0050 0.0480 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0112  0.0000 -0.0156" euler="0 -30 0" size="0.0175 0.0480 0.0052"/>
+                    <geom class="bucket_scoop" pos=" 0.0209  0.0000 -0.0022" euler="0 -30 0" size="0.0020 0.0480 0.0055"/>
+                    <geom class="bucket_scoop" pos=" 0.0017  0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0017 -0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                </body>
+                <body name="bucket_8" pos="-0.19228 0.0000  0.25503" gravcomp="1">
+                    <joint name="b8_x" type="slide" axis="1 0 0" damping="15" armature="5.0"/>
+                    <joint name="b8_z" type="slide" axis="0 0 1" damping="15" armature="5.0"/>
+                    <joint name="b8_r" type="hinge" axis="0 1 0" damping="2" armature="0.5"/>
+                    <inertial pos="0 0 0" mass="0.05" diaginertia="0.00003 0.00002 0.00003"/>
+                    <geom class="visual" mesh="conv_bucket_grey" material="mat_bucket_grey"/>
+                    <geom class="bucket_scoop" pos="-0.0152  0.0000 -0.0088" euler="0 -30 0" size="0.0050 0.0480 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0112  0.0000 -0.0156" euler="0 -30 0" size="0.0175 0.0480 0.0052"/>
+                    <geom class="bucket_scoop" pos=" 0.0209  0.0000 -0.0022" euler="0 -30 0" size="0.0020 0.0480 0.0055"/>
+                    <geom class="bucket_scoop" pos=" 0.0017  0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0017 -0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                </body>
+                <body name="bucket_9" pos="-0.15067 0.0000  0.18296" gravcomp="1">
+                    <joint name="b9_x" type="slide" axis="1 0 0" damping="15" armature="5.0"/>
+                    <joint name="b9_z" type="slide" axis="0 0 1" damping="15" armature="5.0"/>
+                    <joint name="b9_r" type="hinge" axis="0 1 0" damping="2" armature="0.5"/>
+                    <inertial pos="0 0 0" mass="0.05" diaginertia="0.00003 0.00002 0.00003"/>
+                    <geom class="visual" mesh="conv_bucket_grey" material="mat_bucket_grey"/>
+                    <geom class="bucket_scoop" pos="-0.0152  0.0000 -0.0088" euler="0 -30 0" size="0.0050 0.0480 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0112  0.0000 -0.0156" euler="0 -30 0" size="0.0175 0.0480 0.0052"/>
+                    <geom class="bucket_scoop" pos=" 0.0209  0.0000 -0.0022" euler="0 -30 0" size="0.0020 0.0480 0.0055"/>
+                    <geom class="bucket_scoop" pos=" 0.0017  0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0017 -0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                </body>
+                <body name="bucket_10" pos="-0.10906 0.0000  0.11088" gravcomp="1">
+                    <joint name="b10_x" type="slide" axis="1 0 0" damping="15" armature="5.0"/>
+                    <joint name="b10_z" type="slide" axis="0 0 1" damping="15" armature="5.0"/>
+                    <joint name="b10_r" type="hinge" axis="0 1 0" damping="2" armature="0.5"/>
+                    <inertial pos="0 0 0" mass="0.05" diaginertia="0.00003 0.00002 0.00003"/>
+                    <geom class="visual" mesh="conv_bucket_grey" material="mat_bucket_grey"/>
+                    <geom class="bucket_scoop" pos="-0.0152  0.0000 -0.0088" euler="0 -30 0" size="0.0050 0.0480 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0112  0.0000 -0.0156" euler="0 -30 0" size="0.0175 0.0480 0.0052"/>
+                    <geom class="bucket_scoop" pos=" 0.0209  0.0000 -0.0022" euler="0 -30 0" size="0.0020 0.0480 0.0055"/>
+                    <geom class="bucket_scoop" pos=" 0.0017  0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0017 -0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                </body>
+                <body name="bucket_11" pos="-0.06745 0.0000  0.03881" gravcomp="1">
+                    <joint name="b11_x" type="slide" axis="1 0 0" damping="15" armature="5.0"/>
+                    <joint name="b11_z" type="slide" axis="0 0 1" damping="15" armature="5.0"/>
+                    <joint name="b11_r" type="hinge" axis="0 1 0" damping="2" armature="0.5"/>
+                    <inertial pos="0 0 0" mass="0.05" diaginertia="0.00003 0.00002 0.00003"/>
+                    <geom class="visual" mesh="conv_bucket_grey" material="mat_bucket_grey"/>
+                    <geom class="bucket_scoop" pos="-0.0152  0.0000 -0.0088" euler="0 -30 0" size="0.0050 0.0480 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0112  0.0000 -0.0156" euler="0 -30 0" size="0.0175 0.0480 0.0052"/>
+                    <geom class="bucket_scoop" pos=" 0.0209  0.0000 -0.0022" euler="0 -30 0" size="0.0020 0.0480 0.0055"/>
+                    <geom class="bucket_scoop" pos=" 0.0017  0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0017 -0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                </body>
+                <body name="bucket_12" pos="-0.02584 0.0000 -0.03327" gravcomp="1">
+                    <joint name="b12_x" type="slide" axis="1 0 0" damping="15" armature="5.0"/>
+                    <joint name="b12_z" type="slide" axis="0 0 1" damping="15" armature="5.0"/>
+                    <joint name="b12_r" type="hinge" axis="0 1 0" damping="2" armature="0.5"/>
+                    <inertial pos="0 0 0" mass="0.05" diaginertia="0.00003 0.00002 0.00003"/>
+                    <geom class="visual" mesh="conv_bucket_grey" material="mat_bucket_grey"/>
+                    <geom class="bucket_scoop" pos="-0.0152  0.0000 -0.0088" euler="0 -30 0" size="0.0050 0.0480 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0112  0.0000 -0.0156" euler="0 -30 0" size="0.0175 0.0480 0.0052"/>
+                    <geom class="bucket_scoop" pos=" 0.0209  0.0000 -0.0022" euler="0 -30 0" size="0.0020 0.0480 0.0055"/>
+                    <geom class="bucket_scoop" pos=" 0.0017  0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0017 -0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                </body>
+                <body name="bucket_13" pos=" 0.01577 0.0000 -0.10534" gravcomp="1">
+                    <joint name="b13_x" type="slide" axis="1 0 0" damping="15" armature="5.0"/>
+                    <joint name="b13_z" type="slide" axis="0 0 1" damping="15" armature="5.0"/>
+                    <joint name="b13_r" type="hinge" axis="0 1 0" damping="2" armature="0.5"/>
+                    <inertial pos="0 0 0" mass="0.05" diaginertia="0.00003 0.00002 0.00003"/>
+                    <geom class="visual" mesh="conv_bucket_grey" material="mat_bucket_grey"/>
+                    <geom class="bucket_scoop" pos="-0.0152  0.0000 -0.0088" euler="0 -30 0" size="0.0050 0.0480 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0112  0.0000 -0.0156" euler="0 -30 0" size="0.0175 0.0480 0.0052"/>
+                    <geom class="bucket_scoop" pos=" 0.0209  0.0000 -0.0022" euler="0 -30 0" size="0.0020 0.0480 0.0055"/>
+                    <geom class="bucket_scoop" pos=" 0.0017  0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0017 -0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                </body>
+                <body name="bucket_14" pos=" 0.09190 0.0000 -0.15593" gravcomp="1">
+                    <joint name="b14_x" type="slide" axis="1 0 0" damping="15" armature="5.0"/>
+                    <joint name="b14_z" type="slide" axis="0 0 1" damping="15" armature="5.0"/>
+                    <joint name="b14_r" type="hinge" axis="0 1 0" damping="2" armature="0.5"/>
+                    <inertial pos="0 0 0" mass="0.05" diaginertia="0.00003 0.00002 0.00003"/>
+                    <geom class="visual" mesh="conv_bucket_grey" material="mat_bucket_grey"/>
+                    <geom class="bucket_scoop" pos="-0.0152  0.0000 -0.0088" euler="0 -30 0" size="0.0050 0.0480 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0112  0.0000 -0.0156" euler="0 -30 0" size="0.0175 0.0480 0.0052"/>
+                    <geom class="bucket_scoop" pos=" 0.0209  0.0000 -0.0022" euler="0 -30 0" size="0.0020 0.0480 0.0055"/>
+                    <geom class="bucket_scoop" pos=" 0.0017  0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                    <geom class="bucket_scoop" pos=" 0.0017 -0.0475  0.0010" euler="0 -30 0" size="0.0165 0.0020 0.0165"/>
+                </body>
+            </body>
+
+            <!-- ============================================================== -->
+            <!-- CONVEYOR TILT SERVO 4-BAR LINKAGE (RDS51150 Horn + PushArms)    -->
+            <!-- ============================================================== -->
+            <body name="servo_horn" pos="-0.0083 0.0000 0.2183">
+                <joint name="servo_horn_hinge" type="hinge" axis="0 1 0" damping="0.05"/>
+                <inertial pos="0.007 0 0.007" mass="0.06" diaginertia="0.0001 0.0001 0.0001"/>
+                <geom class="visual" mesh="servo_horn_silver" material="mat_silver"/>
+
+                <body name="servo_pusharm" pos="0.0139 0.0000 0.0144">
+                    <joint name="servo_pusharm_hinge" type="hinge" axis="0 1 0" damping="0.05"/>
+                    <inertial pos="0.042 0 0.002" mass="0.08" diaginertia="0.0002 0.0002 0.0002"/>
+                    <geom class="visual" mesh="servo_pusharm_silver" material="mat_silver"/>
+                </body>
+            </body>
+
+            <!-- ============================================================== -->
+            <!-- DUMP HULL PAYLOAD HOPPER + TAILGATE METER DOOR                  -->
+            <!-- ============================================================== -->
+            <body name="dump_hopper" pos="-0.2850 0.0000 0.1970">
+                <!-- Negative angle tilts front UP to dump regolith out the rear tailgate -->
+                <joint name="dump_tilt" type="hinge" axis="0 1 0" limited="true" range="-45 0" damping="2.0" armature="0.05"/>
+                <inertial pos="0.095 0 0.055" mass="1.6" diaginertia="0.020 0.012 0.025"/>
+
+                <geom class="visual" mesh="dump_hopper_brown"  material="mat_hopper_brown"/>
+                <geom class="visual" mesh="dump_hopper_silver" material="mat_silver"/>
+
+                <!-- Hollow 5-wall hopper collision boxes (exact CAD interior) so regolith stays inside and slides out cleanly when tilted -->
+                <geom name="hopper_floor_col"      class="collision" type="box" pos="0.095  0.000 -0.0025" size="0.105 0.160 0.003" priority="1" friction="0.22 0.005 0.002"/>
+                <geom name="hopper_front_col"      class="collision" type="box" pos="0.197  0.000  0.0550" size="0.003 0.160 0.060"/>
+                <geom name="hopper_left_col"       class="collision" type="box" pos="0.095  0.156  0.0650" size="0.105 0.006 0.070"/>
+                <geom name="hopper_right_col"      class="collision" type="box" pos="0.095 -0.156  0.0650" size="0.105 0.006 0.070"/>
+                <geom name="hopper_rear_left_col"  class="collision" type="box" pos="-0.007  0.111 0.0650" size="0.003 0.049 0.070"/>
+                <geom name="hopper_rear_right_col" class="collision" type="box" pos="-0.007 -0.111 0.0650" size="0.003 0.049 0.070"/>
+                <geom name="hopper_rear_top_col"   class="collision" type="box" pos="-0.007  0.000 0.1040" size="0.003 0.062 0.031"/>
+
+                <!-- Tailgate Meter Door (top-hinged on M5x16 pivot bolts at Z=0.267; swings outward +Y) -->
+                <body name="dump_tailgate" pos="-0.0040 0.0000 0.0700">
+                    <joint name="tailgate_hinge" type="hinge" axis="0 1 0" limited="true" range="0 80" damping="1.2"/>
+                    <inertial pos="0 0 -0.033" mass="0.18" diaginertia="0.0002 0.0002 0.0002"/>
+                    <geom class="visual" mesh="dump_tailgate_orange" material="mat_tailgate"/>
+                    <geom name="tailgate_col" class="collision" type="box" pos="-0.0005 0 -0.0348" size="0.005 0.064 0.039"/>
+                </body>
+            </body>
+
+            <!-- ============================================================== -->
+            <!-- REAR TILT LEADSCREW TRAVELING NUTS + SCISSOR LIFT ARMS          -->
+            <!-- ============================================================== -->
+            <body name="rear_lift_nut" pos="-0.1329 0.0000 0.1960">
+                <joint name="rear_lift_slide" type="slide" axis="1 0 0" limited="true" range="-0.13 0.02" damping="0.5"/>
+                <inertial pos="0 0 0" mass="0.12" diaginertia="0.002 0.0001 0.002"/>
+                <geom class="visual" mesh="rear_lift_nut_brass" material="mat_brass"/>
+
+                <body name="rear_lift_arm" pos="0 0 0">
+                    <joint name="rear_lift_arm_hinge" type="hinge" axis="0 1 0" damping="0.05"/>
+                    <inertial pos="-0.042 0 0.013" mass="0.14" diaginertia="0.002 0.0002 0.002"/>
+                    <geom class="visual" mesh="rear_lift_arm_silver" material="mat_silver"/>
+                </body>
+            </body>
+        </body>
+    </worldbody>
+
+    <!-- Prevent internal self-collisions between adjacent rover sub-bodies -->
+    <contact>
+        <exclude body1="rover_chassis"   body2="fl_wheel"/>
+        <exclude body1="rover_chassis"   body2="fr_wheel"/>
+        <exclude body1="rover_chassis"   body2="rl_wheel"/>
+        <exclude body1="rover_chassis"   body2="rr_wheel"/>
+        <exclude body1="rover_chassis"   body2="conveyor_ladder"/>
+        <exclude body1="rover_chassis"   body2="dump_hopper"/>
+        <exclude body1="dump_hopper"     body2="dump_tailgate"/>
+        <exclude body1="conveyor_ladder" body2="dump_hopper"/>
+        <exclude body1="conveyor_ladder" body2="bucket_1"/>
+        <exclude body1="conveyor_ladder" body2="bucket_2"/>
+        <exclude body1="conveyor_ladder" body2="bucket_3"/>
+        <exclude body1="conveyor_ladder" body2="bucket_4"/>
+        <exclude body1="conveyor_ladder" body2="bucket_5"/>
+        <exclude body1="conveyor_ladder" body2="bucket_6"/>
+        <exclude body1="conveyor_ladder" body2="bucket_7"/>
+        <exclude body1="rover_chassis"   body2="bucket_1"/>
+        <exclude body1="rover_chassis"   body2="bucket_2"/>
+        <exclude body1="rover_chassis"   body2="bucket_3"/>
+        <exclude body1="rover_chassis"   body2="bucket_4"/>
+        <exclude body1="rover_chassis"   body2="bucket_5"/>
+        <exclude body1="rover_chassis"   body2="bucket_6"/>
+        <exclude body1="rover_chassis"   body2="bucket_7"/>
+    </contact>
+
+    <!-- Closed-loop mechanical couplings -->
+    <equality>
+        <!-- Couple head & tail conveyor pulleys 1:1 -->
+        <joint name="pulley_sync" joint1="conv_tail_spin" joint2="conv_head_spin" polycoef="0 1 0 0 0"/>
+        <!-- Conveyor tilt servo 4-bar linkage (clevis pin on AftLug) -->
+        <connect name="servo_linkage_pin" body1="servo_pusharm" body2="conveyor_ladder" anchor="0.0839 0 0.0032" solref="0.005 1"/>
+        <!-- Rear dump scissor lift arm pin on dump hopper side lug -->
+        <connect name="rear_lift_pin" body1="rear_lift_arm" body2="dump_hopper" anchor="-0.0841 0 0.0260" solref="0.005 1"/>
+    </equality>
+
+    <!-- 8 Clean Actuators -->
+    <actuator>
+        <!-- 4WD Wheel Velocity Drives (rad/s; 10 rad/s = 1.0 m/s) -->
+        <velocity name="fl_drive" joint="fl_wheel_hinge" kv="25" ctrllimited="true" ctrlrange="-12 12" forcelimited="true" forcerange="-15 15"/>
+        <velocity name="fr_drive" joint="fr_wheel_hinge" kv="25" ctrllimited="true" ctrlrange="-12 12" forcelimited="true" forcerange="-15 15"/>
+        <velocity name="rl_drive" joint="rl_wheel_hinge" kv="25" ctrllimited="true" ctrlrange="-12 12" forcelimited="true" forcerange="-15 15"/>
+        <velocity name="rr_drive" joint="rr_wheel_hinge" kv="25" ctrllimited="true" ctrlrange="-12 12" forcelimited="true" forcerange="-15 15"/>
+
+        <!-- Bucket Conveyor Ladder Tilt (radians: -0.45 stowed up, 0.0 CAD nominal, +0.28 digging) -->
+        <position name="conveyor_tilt" joint="conveyor_tilt" kp="150" kv="15" ctrllimited="true" ctrlrange="-0.45 0.28" forcelimited="true" forcerange="-50 50"/>
+
+        <!-- Bucket Conveyor Belt/Pulley Speed (rad/s; positive spins buckets UP the front scooping flight) -->
+        <velocity name="conveyor_drive" joint="conv_head_spin" kv="4" ctrllimited="true" ctrlrange="-25 25" forcelimited="true" forcerange="-10 10"/>
+
+        <!-- Rear Dump Hopper Tilt (radians: 0.0 level, -0.75 full rear dump) -->
+        <position name="dump_tilt" joint="dump_tilt" kp="180" kv="20" ctrllimited="true" ctrlrange="-0.75 0.0" forcelimited="true" forcerange="-60 60"/>
+
+        <!-- Dump Tailgate Meter Door (radians: 0.0 sealed closed, 1.35 swung open over rear screed) -->
+        <position name="tailgate_open" joint="tailgate_hinge" kp="80" kv="6" ctrllimited="true" ctrlrange="0.0 1.35" forcelimited="true" forcerange="-25 25"/>
+    </actuator>
+
+    <sensor>
+        <gyro          name="imu_gyro"  site="imu_site"/>
+        <accelerometer name="imu_accel" site="imu_site"/>
+        <jointpos      name="enc_fl"    joint="fl_wheel_hinge"/>
+        <jointpos      name="enc_fr"    joint="fr_wheel_hinge"/>
+        <jointpos      name="enc_rl"    joint="rl_wheel_hinge"/>
+        <jointpos      name="enc_rr"    joint="rr_wheel_hinge"/>
+    </sensor>
+</mujoco>
